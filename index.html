@@ -129,7 +129,7 @@ h1{font-family:"Iowan Old Style","Hoefler Text","Palatino Linotype",Palatino,Geo
 var vp=document.getElementById('vp'),cv=document.getElementById('cv'),svg=document.getElementById('linee');
 var P={},F={},DATI=null;
 var unita=new Map();   // chiave unita' -> {id,tipo,membri,liv,x,y,da}
-var GX=16, GU=46, GY=54;   /* fra coniugi, fra nuclei, fra generazioni */
+var GX=16, GU=46, GY=66;   /* fra coniugi, fra nuclei, fra generazioni */
 var fuoco=null;
 
 /* ---------- utilita' sui dati ---------- */
@@ -190,14 +190,26 @@ function apriAltriMatrimoni(i,u){
   famiglieDi(i).forEach(function(fid){ aggiungiUnita('f',fid,u.liv,u); });
   disegna();
 }
-function haGenitori(i){return famDiOrigine(i).length>0;}
+function unitaEsiste(c){
+  var fs=famiglieDi(c);
+  return unita.has(fs.length?('f'+fs[0]):('i'+c));
+}
+/* le frecce compaiono solo se resta qualcosa di nascosto in quella direzione */
+function haGenitori(i){
+  var fc=famDiOrigine(i);if(!fc.length)return false;
+  var f=F[fc[0]];if(!f)return false;
+  var k=(f.h&&f.w)?('f'+fc[0]):('i'+(f.h||f.w));
+  return !unita.has(k);
+}
 function haFigli(u){
-  if(u.tipo==='f')return (F[u.rif].c||[]).length>0;
-  return famiglieDi(u.rif).some(function(fid){return (F[fid].c||[]).length>0;});
+  return figliDiUnita(u).some(function(c){return !unitaEsiste(c);});
 }
 function haFratelli(i){
   var fc=famDiOrigine(i);if(!fc.length)return false;
-  return (F[fc[0]].c||[]).length>1;
+  return (F[fc[0]].c||[]).some(function(c){return c!==i&&!unitaEsiste(c);});
+}
+function haAltriMatrimoni(i){
+  return famiglieDi(i).filter(function(fid){return !unita.has('f'+fid);}).length>0;
 }
 
 /* ---------- disposizione: fasce per generazione, poi assestamento ---------- */
@@ -359,17 +371,49 @@ function disegna(){
   svg.setAttribute('width',dim.w);svg.setAttribute('height',dim.h);
 
   var linee='';
+  // colloco i nuclei e memorizzo la posizione orizzontale di ogni nome
   unita.forEach(function(u){
     var b=box[u.k];b.style.left=u.x+'px';b.style.top=u.y+'px';
-    if(membriUnita(u).length===2){          // trattino di unione fra i coniugi
+    u.cx=[];
+    Array.prototype.slice.call(b.children).forEach(function(el){
+      if(el.classList.contains('person')) u.cx.push(u.x+el.offsetLeft+el.offsetWidth/2);
+    });
+    if(u.cx.length===2){                       // trattino di unione fra i coniugi
       var a=b.children[0],c=b.children[1];
-      var x1=u.x+a.offsetLeft+a.offsetWidth,x2=u.x+c.offsetLeft,yy=u.y+16;
-      linee+='<path d="M'+x1+' '+yy+' H'+x2+'" fill="none" stroke="#b9c3cc" stroke-width="1"/>';
+      var x1=u.x+a.offsetLeft+a.offsetWidth+3,x2=u.x+c.offsetLeft-3,yy=u.y+15;
+      linee+='<path d="M'+x1+' '+yy+' H'+x2+'" stroke="#b9c3cc" stroke-width="1" fill="none"/>';
     }
-    collegati(u).forEach(function(v){
-      if(!genitoreDi(u,v))return;
-      var x1=u.x+u.w/2,y1=u.y+u.h,x2=v.x+v.w/2,y2=v.y,ym=y1+(y2-y1)/2;
-      linee+='<path d="M'+x1+' '+y1+' V'+ym+' H'+x2+' V'+y2+'" fill="none" stroke="#b9c3cc" stroke-width="1"/>';
+  });
+
+  // pettine dei figli: scendo dal matrimonio, apro una barra, salgo a ogni figlio
+  var perFascia={};
+  unita.forEach(function(u){(perFascia[u.liv]=perFascia[u.liv]||[]).push(u);});
+  Object.keys(perFascia).forEach(function(l){
+    perFascia[l].sort(function(a,b){return a.x-b.x;});
+    perFascia[l].forEach(function(u,idx){
+      var elenco=[];
+      figliDiUnita(u).forEach(function(c){
+        var fs=famiglieDi(c),k=fs.length?('f'+fs[0]):('i'+c);
+        var v=unita.get(k);
+        if(!v)return;
+        var pos=membriUnita(v).indexOf(c);
+        if(pos<0||!v.cx||!v.cx[pos])return;
+        elenco.push({v:v,x:v.cx[pos]});
+      });
+      if(!elenco.length)return;
+      // barre a quote leggermente diverse, cosi' due nuclei vicini non si sovrappongono
+      var partenza=(u.cx.length===2)?(u.cx[0]+u.cx[1])/2:u.cx[0];
+      var giu=u.y+u.h, barra=giu+16+(idx%3)*7;
+      var minx=elenco[0].x,maxx=elenco[0].x,arrivo=elenco[0].v.y;
+      elenco.forEach(function(e){
+        minx=Math.min(minx,e.x);maxx=Math.max(maxx,e.x);arrivo=Math.min(arrivo,e.v.y);
+      });
+      linee+='<path d="M'+partenza+' '+giu+' V'+barra+'" stroke="#b9c3cc" stroke-width="1" fill="none"/>';
+      if(maxx-minx>1)
+        linee+='<path d="M'+minx+' '+barra+' H'+maxx+'" stroke="#b9c3cc" stroke-width="1" fill="none"/>';
+      elenco.forEach(function(e){
+        linee+='<path d="M'+e.x+' '+barra+' V'+e.v.y+'" stroke="#b9c3cc" stroke-width="1" fill="none"/>';
+      });
     });
   });
   svg.innerHTML=linee;
@@ -399,7 +443,7 @@ function scheda(pid,u,idx){
     f.onclick=function(e){e.stopPropagation();apriFratelli(u,pid);};
     d.appendChild(f);
   }
-  if(famiglieDi(pid).length>1){
+  if(famiglieDi(pid).length>1&&haAltriMatrimoni(pid)){
     var m=bottone('dx','Altri matrimoni');
     m.style.top='auto';m.style.bottom='0';
     m.onclick=function(e){e.stopPropagation();apriAltriMatrimoni(pid,u);};
