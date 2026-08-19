@@ -129,7 +129,7 @@ h1{font-family:"Iowan Old Style","Hoefler Text","Palatino Linotype",Palatino,Geo
 var vp=document.getElementById('vp'),cv=document.getElementById('cv'),svg=document.getElementById('linee');
 var P={},F={},DATI=null;
 var unita=new Map();   // chiave unita' -> {id,tipo,membri,liv,x,y,da}
-var GX=16, GU=40, GY=54;   /* fra coniugi, fra nuclei, fra generazioni */
+var GX=16, GU=46, GY=54;   /* fra coniugi, fra nuclei, fra generazioni */
 var fuoco=null;
 
 /* ---------- utilita' sui dati ---------- */
@@ -170,34 +170,24 @@ function apriGenitori(i,u){
   var fc=famDiOrigine(i);if(!fc.length)return;
   var fid=fc[0],f=F[fid];if(!f)return;
   // i genitori stanno sopra il figlio: stessa coordinata, passo piu' largo
-  var scarto=(u.tipo==='f'&&F[u.rif].w===i)?u.passo*0.5:-u.passo*0.5;
-  if(f.h&&f.w) aggiungiUnita('f',fid,u.liv-1,u,u.ord+scarto,u.passo*2);
-  else aggiungiUnita('i',f.h||f.w,u.liv-1,u,u.ord+scarto,u.passo*2);
+  if(f.h&&f.w) aggiungiUnita('f',fid,u.liv-1,u);
+  else aggiungiUnita('i',f.h||f.w,u.liv-1,u);
   disegna();
 }
 function apriFigli(u){
   var figli=[];
   if(u.tipo==='f'){figli=(F[u.rif].c||[]).slice();}
   else{famiglieDi(u.rif).forEach(function(fid){figli=figli.concat(F[fid].c||[]);});}
-  var n=figli.length,mezzo=(n-1)/2,passo=u.passo/2;
-  figli.forEach(function(c,idx){                 // gia' in ordine di nascita
-    unitaDi(c,u.liv+1,u,u.ord+(idx-mezzo)*passo,passo);
-  });
+  figli.forEach(function(c){ unitaDi(c,u.liv+1,u); });   // l'ordine lo da' la chiave
   disegna();
 }
 function apriFratelli(u,i){
   var fc=famDiOrigine(i);if(!fc.length)return;
-  var f=(F[fc[0]].c||[]),mio=f.indexOf(i),passo=u.passo;
-  f.forEach(function(c,idx){                     // ordine di nascita conservato
-    if(c===i)return;
-    unitaDi(c,u.liv,u,u.ord+(idx-mio)*passo,passo);
-  });
+  (F[fc[0]].c||[]).forEach(function(c){ if(c!==i) unitaDi(c,u.liv,u); });
   disegna();
 }
 function apriAltriMatrimoni(i,u){
-  famiglieDi(i).forEach(function(fid,idx){
-    aggiungiUnita('f',fid,u.liv,u,u.ord+(idx+1)*u.passo*0.1,u.passo);
-  });
+  famiglieDi(i).forEach(function(fid){ aggiungiUnita('f',fid,u.liv,u); });
   disegna();
 }
 function haGenitori(i){return famDiOrigine(i).length>0;}
@@ -213,18 +203,66 @@ function haFratelli(i){
 /* ---------- disposizione: fasce per generazione, poi assestamento ---------- */
 function larghezza(u){return u.w||0;}
 
+/* ------------------------------------------------------------------
+   ORDINE DELLE FASCE
+   Ogni unita' riceve una chiave gerarchica: quella del nucleo di origine,
+   allungata con la posizione di nascita. Confrontate voce per voce, queste
+   chiavi tengono i fratelli uniti sotto i genitori e in ordine di nascita,
+   impedendo a rami diversi di intrecciarsi.
+------------------------------------------------------------------- */
+function figliDiUnita(u){
+  if(u.tipo==='f')return (F[u.rif].c||[]).slice();
+  var out=[];famiglieDi(u.rif).forEach(function(fid){out=out.concat(F[fid].c||[]);});
+  return out;
+}
+function indiceNascita(padre,figlio){
+  var lista=figliDiUnita(padre),m=membriUnita(figlio);
+  for(var i=0;i<lista.length;i++) if(m.indexOf(lista[i])>=0) return i;
+  return 99;
+}
+function ordinaTutto(){
+  var elenco=Array.from(unita.values());
+  var padre=new Map();
+  elenco.forEach(function(u){
+    elenco.forEach(function(v){
+      if(u===v||v.liv!==u.liv+1)return;
+      if(genitoreDi(u,v)&&!padre.has(v.k))padre.set(v.k,u);
+    });
+  });
+  elenco.forEach(function(u){u.chiave=null;});
+  function assegna(u,pref){
+    u.chiave=pref;
+    var figli=elenco.filter(function(v){return padre.get(v.k)===u;});
+    figli.forEach(function(v){v._i=indiceNascita(u,v);});
+    figli.sort(function(a,b){return a._i-b._i;});
+    figli.forEach(function(v){assegna(v,pref.concat([v._i]));});
+  }
+  var r=0;
+  elenco.forEach(function(u){if(!padre.has(u.k))assegna(u,[r++]);});
+  elenco.forEach(function(u){if(!u.chiave)u.chiave=[9999];});
+}
+function confronta(a,b){
+  var n=Math.max(a.length,b.length);
+  for(var i=0;i<n;i++){
+    var x=i<a.length?a[i]:-1,y=i<b.length?b[i]:-1;
+    if(x!==y)return x-y;
+  }
+  return 0;
+}
+
 function disponi(){
   var righe={};
   unita.forEach(function(u){(righe[u.liv]=righe[u.liv]||[]).push(u);});
   var livelli=Object.keys(righe).map(Number).sort(function(a,b){return a-b;});
 
-  /* L'ORDINE dentro ogni fascia e' deciso una volta sola dalla coordinata
-     genealogica, che discende dall'ordine di nascita: non cambia mai piu'.
-     L'assestamento che segue puo' solo spostare le unita' senza scavalcarle. */
+  /* L'ORDINE dentro ogni fascia lo decide la chiave gerarchica: i fratelli
+     restano uniti sotto i genitori e in ordine di nascita, e rami diversi
+     non possono intrecciarsi. L'assestamento puo' solo variare le distanze. */
+  ordinaTutto();
   livelli.forEach(function(l){
     righe[l].sort(function(a,b){
-      if(a.ord!==b.ord)return a.ord-b.ord;
-      return a.k<b.k?-1:1;
+      var c=confronta(a.chiave,b.chiave);
+      return c!==0?c:(a.k<b.k?-1:1);
     });
   });
 
