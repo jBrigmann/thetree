@@ -7,76 +7,100 @@
 <title>Navigatore genealogico</title>
 <style>
 :root{
-  --paper:#f4f6f7; --card:#fff; --ink:#16202b; --soft:#5d6b78; --rule:#b9c3cc;
-  --blue:#2c5d80; --blue-pale:#e3edf4; --rosa:#a8446b; --brass:#a8801f;
-  --w:150px;            /* larghezza scheda */
-  --h:74px;             /* altezza scheda  */
-  --gapx:14px;          /* spazio fra schede accanto */
-  --gapu:34px;          /* spazio fra unita' familiari */
-  --riga:150px;         /* passo verticale fra generazioni */
+  --paper:#f4f6f7;
+  --card:#ffffff;
+  --ink:#16202b;
+  --soft:#5d6b78;
+  --rule:#b9c3cc;
+  --blue:#2c5d80;
+  --blue-pale:#e3edf4;
 }
 *{box-sizing:border-box;margin:0;padding:0}
 html,body{height:100%}
-body{background:var(--paper);color:var(--ink);overflow:hidden;display:flex;flex-direction:column;
-  font-family:"Avenir Next","Segoe UI",system-ui,-apple-system,sans-serif;-webkit-text-size-adjust:100%}
+body{
+  background:var(--paper);color:var(--ink);
+  font-family:"Avenir Next","Segoe UI",system-ui,-apple-system,sans-serif;
+  display:flex;flex-direction:column;overflow:hidden;-webkit-text-size-adjust:100%;
+}
 button{font:inherit;cursor:pointer}
 :focus-visible{outline:2px solid var(--blue);outline-offset:2px}
 
-header{flex:0 0 auto;background:var(--card);border-bottom:1px solid var(--rule);
-  padding:10px 18px;display:flex;flex-wrap:wrap;gap:8px 18px;align-items:center}
-h1{font-family:"Iowan Old Style","Palatino Linotype",Palatino,Georgia,serif;font-size:20px;font-weight:600}
-.meta{color:var(--soft);font-size:12px;letter-spacing:.03em;text-transform:uppercase}
+header{
+  flex:0 0 auto;background:var(--card);border-bottom:1px solid var(--rule);
+  padding:14px 22px;display:flex;flex-wrap:wrap;align-items:center;gap:10px 22px;
+  box-shadow:0 1px 0 rgba(22,32,43,.04);
+}
+h1{font-family:"Iowan Old Style","Hoefler Text","Palatino Linotype",Palatino,Georgia,serif;
+  font-weight:600;font-size:clamp(20px,3vw,27px);letter-spacing:.005em}
+.meta{color:var(--soft);font-size:12.5px;letter-spacing:.04em;text-transform:uppercase}
 .find{position:relative;margin-left:auto}
 .find input{width:230px;padding:7px 11px;border:1px solid var(--rule);border-radius:7px;
   background:var(--paper);color:var(--ink);font-size:14px}
-.res{position:absolute;z-index:30;top:calc(100% + 5px);right:0;width:290px;max-height:340px;overflow:auto;
-  background:var(--card);border:1px solid var(--rule);border-radius:8px;box-shadow:0 8px 24px rgba(22,32,43,.16);display:none}
+.find input::placeholder{color:var(--soft)}
+.res{position:absolute;z-index:30;top:calc(100% + 5px);right:0;width:290px;max-height:330px;overflow:auto;
+  background:var(--card);border:1px solid var(--rule);border-radius:8px;
+  box-shadow:0 6px 20px rgba(22,32,43,.13);display:none}
 .res.on{display:block}
-.res button{display:block;width:100%;text-align:left;border:0;background:none;padding:8px 12px;
-  font-size:14px;border-bottom:1px solid var(--paper)}
+.res button{display:block;width:100%;text-align:left;border:0;background:none;
+  padding:8px 12px;font-size:14px;color:var(--ink);border-bottom:1px solid var(--paper)}
+.res button:last-child{border-bottom:0}
 .res button:hover{background:var(--blue-pale)}
 .res .yr{color:var(--soft);font-size:12px;margin-left:6px}
-.res .none{padding:9px 12px;font-size:13px;color:var(--soft)}
+.res .none{padding:9px 12px;font-size:13.5px;color:var(--soft)}
 
 #vp{flex:1 1 auto;position:relative;overflow:hidden;cursor:grab;touch-action:none;outline:none}
 #vp.grab{cursor:grabbing}
-#cv{position:absolute;top:0;left:0;transform-origin:0 0;will-change:transform}
+#cv{position:absolute;top:0;left:0;transform-origin:0 0}
 #linee{position:absolute;top:0;left:0;overflow:visible;pointer-events:none}
 
-.sch{position:absolute;width:var(--w);height:var(--h);background:var(--card);
-  border:1px solid var(--rule);border-top:3px solid var(--blue);border-radius:8px;
-  padding:7px 9px;box-shadow:0 1px 3px rgba(22,32,43,.10);transition:box-shadow .15s,border-color .15s}
-.sch.f{border-top-color:var(--rosa)}
-.sch.fuoco{border-color:var(--brass);box-shadow:0 0 0 3px rgba(168,128,31,.22)}
-.sch:hover{box-shadow:0 3px 10px rgba(22,32,43,.16)}
-.sch .nome{font-family:"Iowan Old Style","Palatino Linotype",Palatino,Georgia,serif;
-  font-size:13.5px;font-weight:600;line-height:1.2;display:-webkit-box;-webkit-line-clamp:2;
-  -webkit-box-orient:vertical;overflow:hidden}
-.sch .dt{font-size:11px;color:var(--soft);font-style:italic;margin-top:3px;white-space:nowrap;
-  overflow:hidden;text-overflow:ellipsis}
-.sch .viv{font-size:10px;color:var(--soft);letter-spacing:.04em}
+/* ---- persona: testo nudo, stessi corpi e rapporti del minisito ---- */
+.unita{position:absolute}
+.person{position:absolute;top:0;display:inline-block;white-space:nowrap;cursor:pointer;
+  padding:.22em .45em;line-height:1.32;border-radius:5px;text-align:center;
+  transition:background .15s,color .15s}
+.person:hover{background:rgba(44,93,128,.09)}
+.person .n{display:block;font-family:"Iowan Old Style","Palatino Linotype",Palatino,Georgia,serif;
+  font-size:15.5px;font-weight:600;letter-spacing:.005em}
+.person .d{display:block;font-style:italic;font-size:12px;color:var(--soft);white-space:nowrap}
+.person .v{display:block;font-style:italic;font-size:9.5px;color:var(--soft);letter-spacing:.05em}
+.person.fuoco .n{color:var(--blue)}
+.person.fuoco .d,.person.fuoco .v{color:#4a7695}
 
-.fr{position:absolute;width:22px;height:22px;border-radius:50%;border:1px solid var(--rule);
-  background:var(--card);color:var(--blue);display:flex;align-items:center;justify-content:center;
-  font-size:13px;line-height:1;padding:0;box-shadow:0 1px 3px rgba(22,32,43,.12);z-index:5}
-.fr:hover{background:var(--blue);color:#fff;border-color:var(--blue)}
-.fr.su{top:-11px}   .fr.giu{bottom:-11px}
-.fr.sx{left:-11px}  .fr.dx{right:-11px}
+/* ---- frecce sottili senza cornice, come quelle dei rami ---- */
+.fr{position:absolute;border:0;background:none;padding:0;width:20px;height:16px;
+  display:flex;align-items:center;justify-content:center}
+.fr i{display:block;width:8px;height:8px;
+  border-right:1.5px solid var(--blue);border-bottom:1.5px solid var(--blue);
+  transition:border-color .15s}
+.fr:hover i{border-color:var(--ink)}
+.fr.su i{transform:rotate(225deg);margin-top:3px}
+.fr.giu i{transform:rotate(45deg);margin-top:-3px}
+.fr.sx i{transform:rotate(135deg);margin-left:3px}
+.fr.dx i{transform:rotate(315deg);margin-right:3px}
 
-#cmd{position:absolute;right:14px;bottom:14px;display:flex;gap:1px;background:var(--rule);
-  border:1px solid var(--rule);border-radius:9px;overflow:hidden;box-shadow:0 2px 8px rgba(22,32,43,.12)}
-#cmd button{border:0;background:var(--card);padding:9px 12px;font-size:14px;min-width:40px}
-#cmd button:hover{background:var(--blue-pale)}
-#stato{position:absolute;left:14px;bottom:14px;font-size:11.5px;color:var(--soft);
-  background:rgba(255,255,255,.93);border:1px solid var(--rule);border-radius:7px;padding:5px 11px}
-#dett{position:absolute;left:14px;top:14px;width:250px;background:var(--card);border:1px solid var(--rule);
-  border-radius:10px;padding:13px 15px;box-shadow:0 6px 22px rgba(22,32,43,.16);display:none;z-index:20}
+#dett{position:absolute;left:15px;top:15px;width:255px;z-index:20;display:none;
+  background:var(--card);border:1px solid var(--rule);border-radius:9px;padding:13px 15px;
+  box-shadow:0 6px 20px rgba(22,32,43,.14)}
 #dett.on{display:block}
-#dett h2{font-family:"Iowan Old Style",Palatino,Georgia,serif;font-size:16px;margin-bottom:6px}
-#dett dl{font-size:12.5px;line-height:1.5}
-#dett dt{color:var(--soft);font-size:11px;text-transform:uppercase;letter-spacing:.04em;margin-top:7px}
-#dett .chiudi{position:absolute;right:9px;top:7px;border:0;background:none;font-size:17px;color:var(--soft)}
-@media(max-width:700px){.find input{width:150px}.meta{display:none}#stato{display:none}#dett{width:210px}}
+#dett h2{font-family:"Iowan Old Style",Palatino,Georgia,serif;font-size:16.5px;font-weight:600;margin-right:16px}
+#dett dl{font-size:12.5px;line-height:1.5;margin-top:4px}
+#dett dt{color:var(--soft);font-size:10.5px;text-transform:uppercase;letter-spacing:.05em;margin-top:8px}
+#dett dd{font-style:italic}
+#dett .chiudi{position:absolute;right:9px;top:6px;border:0;background:none;font-size:18px;color:var(--soft)}
+
+#cmd{position:absolute;right:15px;bottom:15px;display:flex;gap:1px;background:var(--rule);
+  border:1px solid var(--rule);border-radius:9px;overflow:hidden;box-shadow:0 2px 8px rgba(22,32,43,.11)}
+#cmd button{border:0;background:var(--card);color:var(--ink);padding:9px 13px;font-size:14px;min-width:42px}
+#cmd button:hover{background:var(--blue-pale)}
+#stato{position:absolute;left:15px;bottom:15px;font-size:11.5px;color:var(--soft);
+  background:rgba(255,255,255,.93);border:1px solid var(--rule);border-radius:7px;padding:5px 11px}
+@media(max-width:700px){
+  header{padding:11px 14px;gap:8px 12px}
+  .find input{width:150px}
+  .meta{display:none}
+  #stato{display:none}
+  #dett{width:215px}
+}
 </style>
 </head>
 <body>
@@ -105,7 +129,7 @@ h1{font-family:"Iowan Old Style","Palatino Linotype",Palatino,Georgia,serif;font
 var vp=document.getElementById('vp'),cv=document.getElementById('cv'),svg=document.getElementById('linee');
 var P={},F={},DATI=null;
 var unita=new Map();   // chiave unita' -> {id,tipo,membri,liv,x,y,da}
-var LIV=150, W=150, H=74, GX=14, GU=34;
+var GX=16, GU=40, GY=54;   /* fra coniugi, fra nuclei, fra generazioni */
 var fuoco=null;
 
 /* ---------- utilita' sui dati ---------- */
@@ -187,7 +211,7 @@ function haFratelli(i){
 }
 
 /* ---------- disposizione: fasce per generazione, poi assestamento ---------- */
-function larghezza(u){return u.tipo==='f'?(W*2+GX):W;}
+function larghezza(u){return u.w||0;}
 
 function disponi(){
   var righe={};
@@ -230,15 +254,19 @@ function disponi(){
       }
     });
   }
-  livelli.forEach(function(l){righe[l].forEach(function(u){u.y=l*LIV;});});
-
-  var minx=Infinity,miny=Infinity,maxx=-Infinity,maxy=-Infinity;
-  unita.forEach(function(u){
-    minx=Math.min(minx,u.x);miny=Math.min(miny,u.y);
-    maxx=Math.max(maxx,u.x+larghezza(u));maxy=Math.max(maxy,u.y+H);
+  var y=0;
+  livelli.forEach(function(l){
+    var hmax=0;righe[l].forEach(function(u){hmax=Math.max(hmax,u.h);});
+    righe[l].forEach(function(u){u.y=y;});
+    y+=hmax+GY;
   });
-  unita.forEach(function(u){u.x-=minx-40;u.y-=miny-40;});
-  return {w:maxx-minx+80,h:maxy-miny+80};
+
+  var minx=Infinity,maxx=-Infinity,maxy=0;
+  unita.forEach(function(u){
+    minx=Math.min(minx,u.x);maxx=Math.max(maxx,u.x+u.w);maxy=Math.max(maxy,u.y+u.h);
+  });
+  unita.forEach(function(u){u.x-=minx-50;u.y+=50;});
+  return {w:maxx-minx+100,h:maxy+100};
 }
 
 function collegati(u){
@@ -261,72 +289,99 @@ function genitoreDi(a,b){           // a genitore dell'unita' b ?
 
 /* ---------- disegno ---------- */
 function disegna(){
+  Array.prototype.slice.call(cv.querySelectorAll('.unita')).forEach(function(e){e.remove();});
+
+  // 1) creo i nodi e ne misuro l'ingombro reale (il testo ha larghezza variabile)
+  var box={};
+  unita.forEach(function(u){
+    var b=document.createElement('div');b.className='unita';b.dataset.k=u.k;
+    cv.appendChild(b);box[u.k]=b;
+    var mem=membriUnita(u),x=0,hmax=0;
+    mem.forEach(function(pid,idx){
+      var d=scheda(pid,u,idx);b.appendChild(d);
+      d.style.left=x+'px';
+      x+=d.offsetWidth+(idx<mem.length-1?GX:0);
+      hmax=Math.max(hmax,d.offsetHeight);
+    });
+    u.w=x;u.h=hmax;
+  });
+  // 2) altezza uniforme dentro ogni generazione, come nel minisito
+  var perLiv={};
+  unita.forEach(function(u){perLiv[u.liv]=Math.max(perLiv[u.liv]||0,u.h);});
+  unita.forEach(function(u){
+    u.h=perLiv[u.liv];
+    var b=box[u.k];b.style.width=u.w+'px';b.style.height=u.h+'px';
+    Array.prototype.slice.call(b.querySelectorAll('.person')).forEach(function(p){
+      p.style.minHeight=u.h+'px';});
+  });
+
+  // 3) disposizione e collocazione
   var dim=disponi();
   cv.style.width=dim.w+'px';cv.style.height=dim.h+'px';
   svg.setAttribute('width',dim.w);svg.setAttribute('height',dim.h);
-  Array.prototype.slice.call(cv.querySelectorAll('.unita')).forEach(function(e){e.remove()});
+
   var linee='';
-
   unita.forEach(function(u){
-    var box=document.createElement('div');
-    box.className='unita';box.style.position='absolute';
-    box.style.left=u.x+'px';box.style.top=u.y+'px';
-    box.style.width=larghezza(u)+'px';box.style.height=H+'px';
-    membriUnita(u).forEach(function(pid,idx){
-      box.appendChild(scheda(pid,u,idx));
-    });
-    if(haFigli(u)){
-      var g=bottone('giu','⌄','Mostra i figli');
-      g.style.left=(larghezza(u)/2-11)+'px';
-      g.onclick=function(e){e.stopPropagation();apriFigli(u);};
-      box.appendChild(g);
+    var b=box[u.k];b.style.left=u.x+'px';b.style.top=u.y+'px';
+    if(membriUnita(u).length===2){          // trattino di unione fra i coniugi
+      var a=b.children[0],c=b.children[1];
+      var x1=u.x+a.offsetLeft+a.offsetWidth,x2=u.x+c.offsetLeft,yy=u.y+16;
+      linee+='<path d="M'+x1+' '+yy+' H'+x2+'" fill="none" stroke="#b9c3cc" stroke-width="1"/>';
     }
-    cv.appendChild(box);
-  });
-
-  // linee genitori -> figli
-  unita.forEach(function(u){
     collegati(u).forEach(function(v){
       if(!genitoreDi(u,v))return;
-      var x1=u.x+larghezza(u)/2,y1=u.y+H,x2=v.x+larghezza(v)/2,y2=v.y,ym=(y1+y2)/2;
-      linee+='<path d="M'+x1+' '+y1+' V'+ym+' H'+x2+' V'+y2+'" fill="none" stroke="#b9c3cc" stroke-width="1.5"/>';
+      var x1=u.x+u.w/2,y1=u.y+u.h,x2=v.x+v.w/2,y2=v.y,ym=y1+(y2-y1)/2;
+      linee+='<path d="M'+x1+' '+y1+' V'+ym+' H'+x2+' V'+y2+'" fill="none" stroke="#b9c3cc" stroke-width="1"/>';
     });
   });
   svg.innerHTML=linee;
-  document.getElementById('stato').textContent=unita.size+' unita\u0300 a schermo';
+  document.getElementById('stato').textContent=unita.size+' nuclei a schermo';
 }
 
 function scheda(pid,u,idx){
-  var p=P[pid]||{n:'ignoto'};
+  var p=P[pid]||{};
   var d=document.createElement('div');
-  d.className='sch'+(p.s==='F'?' f':'')+(pid===fuoco?' fuoco':'');
-  d.style.left=(idx*(W+GX))+'px';
-  d.innerHTML='<div class="nome">'+esc(nomeCompleto(pid))+'</div>'+
-    (p.v?'<div class="viv">VIVENTE</div>':'<div class="dt">'+esc(date(pid))+'</div>');
+  d.className='person'+(pid===fuoco?' fuoco':'');
+  var h='<span class="n">'+esc(nomeCompleto(pid))+'</span>';
+  if(p.v) h+='<span class="v">vivente</span>';
+  else{
+    var r=((p.b?'*'+p.b:'')+' '+(p.d?'\u2020'+p.d:'')).trim();
+    if(r) h+='<span class="d">'+esc(r)+'</span>';
+  }
+  d.innerHTML=h;
   d.onclick=function(e){e.stopPropagation();mostraDettaglio(pid);};
 
   if(haGenitori(pid)){
-    var s=bottone('su','⌃','Mostra i genitori');
+    var s=bottone('su','Mostra i genitori');
     s.onclick=function(e){e.stopPropagation();apriGenitori(pid,u);};
-    s.style.left=(W/2-11)+'px'; d.appendChild(s);
+    d.appendChild(s);
   }
   if(haFratelli(pid)){
-    var f=bottone(idx===0?'sx':'dx','⋯','Mostra i fratelli');
-    f.style.top=(H/2-11)+'px';
+    var f=bottone(idx===0?'sx':'dx','Mostra i fratelli');
     f.onclick=function(e){e.stopPropagation();apriFratelli(u,pid);};
     d.appendChild(f);
   }
   if(famiglieDi(pid).length>1){
-    var m=bottone('dx','⚭','Altri matrimoni');
-    m.style.top=(H/2-11)+'px';m.style.right='-11px';
+    var m=bottone('dx','Altri matrimoni');
+    m.style.top='auto';m.style.bottom='0';
     m.onclick=function(e){e.stopPropagation();apriAltriMatrimoni(pid,u);};
     d.appendChild(m);
   }
+  if(idx===0&&haFigli(u)){
+    var g=bottone('giu','Mostra i figli');
+    g.onclick=function(e){e.stopPropagation();apriFigli(u);};
+    d.appendChild(g);
+  }
   return d;
 }
-function bottone(cls,txt,titolo){
+function bottone(cls,titolo){
   var b=document.createElement('button');
-  b.className='fr '+cls;b.textContent=txt;b.title=titolo;b.setAttribute('aria-label',titolo);
+  b.className='fr '+cls;b.title=titolo;b.setAttribute('aria-label',titolo);
+  b.innerHTML='<i></i>';
+  if(cls==='su'){b.style.left='50%';b.style.top='-17px';b.style.transform='translateX(-50%)';}
+  if(cls==='giu'){b.style.left='50%';b.style.bottom='-17px';b.style.transform='translateX(-50%)';}
+  if(cls==='sx'){b.style.left='-21px';b.style.top='4px';}
+  if(cls==='dx'){b.style.right='-21px';b.style.top='4px';}
   return b;
 }
 function esc(s){return String(s).replace(/[&<>"]/g,function(c){
@@ -374,7 +429,7 @@ vp.addEventListener('wheel',function(e){e.preventDefault();var r=vp.getBoundingC
   zoom(Math.pow(1.0015,-e.deltaY),e.clientX-r.left,e.clientY-r.top);},{passive:false});
 var pt=new Map(),mid=null,dist=0;
 vp.addEventListener('pointerdown',function(e){
-  if(e.target.closest('#cmd,#dett,.fr,.sch'))return;
+  if(e.target.closest('#cmd,#dett,.fr,.person'))return;
   vp.setPointerCapture(e.pointerId);pt.set(e.pointerId,{x:e.clientX,y:e.clientY});mid=null;
   if(pt.size===1)vp.classList.add('grab');});
 vp.addEventListener('pointermove',function(e){
