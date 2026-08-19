@@ -1,0 +1,425 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Navigatore genealogico</title>
+<style>
+:root{
+  --paper:#f4f6f7; --card:#fff; --ink:#16202b; --soft:#5d6b78; --rule:#b9c3cc;
+  --blue:#2c5d80; --blue-pale:#e3edf4; --rosa:#a8446b; --brass:#a8801f;
+  --w:150px;            /* larghezza scheda */
+  --h:74px;             /* altezza scheda  */
+  --gapx:14px;          /* spazio fra schede accanto */
+  --gapu:34px;          /* spazio fra unita' familiari */
+  --riga:150px;         /* passo verticale fra generazioni */
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%}
+body{background:var(--paper);color:var(--ink);overflow:hidden;display:flex;flex-direction:column;
+  font-family:"Avenir Next","Segoe UI",system-ui,-apple-system,sans-serif;-webkit-text-size-adjust:100%}
+button{font:inherit;cursor:pointer}
+:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
+
+header{flex:0 0 auto;background:var(--card);border-bottom:1px solid var(--rule);
+  padding:10px 18px;display:flex;flex-wrap:wrap;gap:8px 18px;align-items:center}
+h1{font-family:"Iowan Old Style","Palatino Linotype",Palatino,Georgia,serif;font-size:20px;font-weight:600}
+.meta{color:var(--soft);font-size:12px;letter-spacing:.03em;text-transform:uppercase}
+.find{position:relative;margin-left:auto}
+.find input{width:230px;padding:7px 11px;border:1px solid var(--rule);border-radius:7px;
+  background:var(--paper);color:var(--ink);font-size:14px}
+.res{position:absolute;z-index:30;top:calc(100% + 5px);right:0;width:290px;max-height:340px;overflow:auto;
+  background:var(--card);border:1px solid var(--rule);border-radius:8px;box-shadow:0 8px 24px rgba(22,32,43,.16);display:none}
+.res.on{display:block}
+.res button{display:block;width:100%;text-align:left;border:0;background:none;padding:8px 12px;
+  font-size:14px;border-bottom:1px solid var(--paper)}
+.res button:hover{background:var(--blue-pale)}
+.res .yr{color:var(--soft);font-size:12px;margin-left:6px}
+.res .none{padding:9px 12px;font-size:13px;color:var(--soft)}
+
+#vp{flex:1 1 auto;position:relative;overflow:hidden;cursor:grab;touch-action:none;outline:none}
+#vp.grab{cursor:grabbing}
+#cv{position:absolute;top:0;left:0;transform-origin:0 0;will-change:transform}
+#linee{position:absolute;top:0;left:0;overflow:visible;pointer-events:none}
+
+.sch{position:absolute;width:var(--w);height:var(--h);background:var(--card);
+  border:1px solid var(--rule);border-top:3px solid var(--blue);border-radius:8px;
+  padding:7px 9px;box-shadow:0 1px 3px rgba(22,32,43,.10);transition:box-shadow .15s,border-color .15s}
+.sch.f{border-top-color:var(--rosa)}
+.sch.fuoco{border-color:var(--brass);box-shadow:0 0 0 3px rgba(168,128,31,.22)}
+.sch:hover{box-shadow:0 3px 10px rgba(22,32,43,.16)}
+.sch .nome{font-family:"Iowan Old Style","Palatino Linotype",Palatino,Georgia,serif;
+  font-size:13.5px;font-weight:600;line-height:1.2;display:-webkit-box;-webkit-line-clamp:2;
+  -webkit-box-orient:vertical;overflow:hidden}
+.sch .dt{font-size:11px;color:var(--soft);font-style:italic;margin-top:3px;white-space:nowrap;
+  overflow:hidden;text-overflow:ellipsis}
+.sch .viv{font-size:10px;color:var(--soft);letter-spacing:.04em}
+
+.fr{position:absolute;width:22px;height:22px;border-radius:50%;border:1px solid var(--rule);
+  background:var(--card);color:var(--blue);display:flex;align-items:center;justify-content:center;
+  font-size:13px;line-height:1;padding:0;box-shadow:0 1px 3px rgba(22,32,43,.12);z-index:5}
+.fr:hover{background:var(--blue);color:#fff;border-color:var(--blue)}
+.fr.su{top:-11px}   .fr.giu{bottom:-11px}
+.fr.sx{left:-11px}  .fr.dx{right:-11px}
+
+#cmd{position:absolute;right:14px;bottom:14px;display:flex;gap:1px;background:var(--rule);
+  border:1px solid var(--rule);border-radius:9px;overflow:hidden;box-shadow:0 2px 8px rgba(22,32,43,.12)}
+#cmd button{border:0;background:var(--card);padding:9px 12px;font-size:14px;min-width:40px}
+#cmd button:hover{background:var(--blue-pale)}
+#stato{position:absolute;left:14px;bottom:14px;font-size:11.5px;color:var(--soft);
+  background:rgba(255,255,255,.93);border:1px solid var(--rule);border-radius:7px;padding:5px 11px}
+#dett{position:absolute;left:14px;top:14px;width:250px;background:var(--card);border:1px solid var(--rule);
+  border-radius:10px;padding:13px 15px;box-shadow:0 6px 22px rgba(22,32,43,.16);display:none;z-index:20}
+#dett.on{display:block}
+#dett h2{font-family:"Iowan Old Style",Palatino,Georgia,serif;font-size:16px;margin-bottom:6px}
+#dett dl{font-size:12.5px;line-height:1.5}
+#dett dt{color:var(--soft);font-size:11px;text-transform:uppercase;letter-spacing:.04em;margin-top:7px}
+#dett .chiudi{position:absolute;right:9px;top:7px;border:0;background:none;font-size:17px;color:var(--soft)}
+@media(max-width:700px){.find input{width:150px}.meta{display:none}#stato{display:none}#dett{width:210px}}
+</style>
+</head>
+<body>
+
+<header>
+  <h1>Navigatore genealogico</h1>
+  <span class="meta" id="conteggio"></span>
+  <div class="find">
+    <input id="q" type="search" placeholder="Cerca una persona" autocomplete="off">
+    <div class="res" id="res"></div>
+  </div>
+</header>
+
+<div id="vp" tabindex="0">
+  <div id="cv"><svg id="linee"></svg></div>
+  <div id="dett"><button class="chiudi" id="chiudi">&times;</button><div id="dettc"></div></div>
+  <div id="stato"></div>
+  <div id="cmd">
+    <button id="zout">&minus;</button><button id="zin">+</button>
+    <button id="fit">Adatta</button><button id="reset">Ricomincia</button>
+  </div>
+</div>
+
+<script>
+(function(){
+var vp=document.getElementById('vp'),cv=document.getElementById('cv'),svg=document.getElementById('linee');
+var P={},F={},DATI=null;
+var unita=new Map();   // chiave unita' -> {id,tipo,membri,liv,x,y,da}
+var LIV=150, W=150, H=74, GX=14, GU=34;
+var fuoco=null;
+
+/* ---------- utilita' sui dati ---------- */
+function nomeCompleto(i){var p=P[i];return p?((p.n||'?')+(p.c?' '+p.c:'')).trim():'?';}
+function date(i){var p=P[i];if(!p)return'';if(p.v)return'vivente';
+  var b=p.b?'*'+p.b:'',d=p.d?'†'+p.d:'';return (b+' '+d).trim();}
+function famiglieDi(i){return (P[i]&&P[i].fs)||[];}
+function famDiOrigine(i){return (P[i]&&P[i].fc)||[];}
+function coniuge(i,fid){var f=F[fid];if(!f)return null;return f.h===i?f.w:f.h;}
+
+/* ---------- unita': una coppia sposata, o una persona sola ---------- */
+function chiaveFam(fid){return 'f'+fid;}
+function chiaveInd(i){return 'i'+i;}
+function membriUnita(u){return u.tipo==='f'?[F[u.rif].h,F[u.rif].w].filter(Boolean):[u.rif];}
+
+/* ord = coordinata genealogica: numero stabile che decide l'ordine dentro la fascia.
+   passo = di quanto si distanziano i figli di questa unita' (si dimezza scendendo). */
+function aggiungiUnita(tipo,rif,liv,da,ord,passo){
+  var k=(tipo==='f'?'f':'i')+rif;
+  if(unita.has(k))return unita.get(k);
+  var u={k:k,tipo:tipo,rif:rif,liv:liv,da:da||null,
+         ord:(ord===undefined?0:ord),passo:(passo===undefined?1e6:passo),x:0,y:0};
+  unita.set(k,u);return u;
+}
+function unitaDiPersona(i){
+  for(var k of unita.keys()){var u=unita.get(k);
+    if(membriUnita(u).indexOf(i)>=0)return u;}
+  return null;
+}
+
+/* ---------- espansioni ---------- */
+function unitaDi(c,liv,da,ord,passo){      // la coppia se sposato, altrimenti la persona
+  var fs=famiglieDi(c);
+  return fs.length?aggiungiUnita('f',fs[0],liv,da,ord,passo)
+                  :aggiungiUnita('i',c,liv,da,ord,passo);
+}
+function apriGenitori(i,u){
+  var fc=famDiOrigine(i);if(!fc.length)return;
+  var fid=fc[0],f=F[fid];if(!f)return;
+  // i genitori stanno sopra il figlio: stessa coordinata, passo piu' largo
+  var scarto=(u.tipo==='f'&&F[u.rif].w===i)?u.passo*0.5:-u.passo*0.5;
+  if(f.h&&f.w) aggiungiUnita('f',fid,u.liv-1,u,u.ord+scarto,u.passo*2);
+  else aggiungiUnita('i',f.h||f.w,u.liv-1,u,u.ord+scarto,u.passo*2);
+  disegna();
+}
+function apriFigli(u){
+  var figli=[];
+  if(u.tipo==='f'){figli=(F[u.rif].c||[]).slice();}
+  else{famiglieDi(u.rif).forEach(function(fid){figli=figli.concat(F[fid].c||[]);});}
+  var n=figli.length,mezzo=(n-1)/2,passo=u.passo/2;
+  figli.forEach(function(c,idx){                 // gia' in ordine di nascita
+    unitaDi(c,u.liv+1,u,u.ord+(idx-mezzo)*passo,passo);
+  });
+  disegna();
+}
+function apriFratelli(u,i){
+  var fc=famDiOrigine(i);if(!fc.length)return;
+  var f=(F[fc[0]].c||[]),mio=f.indexOf(i),passo=u.passo;
+  f.forEach(function(c,idx){                     // ordine di nascita conservato
+    if(c===i)return;
+    unitaDi(c,u.liv,u,u.ord+(idx-mio)*passo,passo);
+  });
+  disegna();
+}
+function apriAltriMatrimoni(i,u){
+  famiglieDi(i).forEach(function(fid,idx){
+    aggiungiUnita('f',fid,u.liv,u,u.ord+(idx+1)*u.passo*0.1,u.passo);
+  });
+  disegna();
+}
+function haGenitori(i){return famDiOrigine(i).length>0;}
+function haFigli(u){
+  if(u.tipo==='f')return (F[u.rif].c||[]).length>0;
+  return famiglieDi(u.rif).some(function(fid){return (F[fid].c||[]).length>0;});
+}
+function haFratelli(i){
+  var fc=famDiOrigine(i);if(!fc.length)return false;
+  return (F[fc[0]].c||[]).length>1;
+}
+
+/* ---------- disposizione: fasce per generazione, poi assestamento ---------- */
+function larghezza(u){return u.tipo==='f'?(W*2+GX):W;}
+
+function disponi(){
+  var righe={};
+  unita.forEach(function(u){(righe[u.liv]=righe[u.liv]||[]).push(u);});
+  var livelli=Object.keys(righe).map(Number).sort(function(a,b){return a-b;});
+
+  /* L'ORDINE dentro ogni fascia e' deciso una volta sola dalla coordinata
+     genealogica, che discende dall'ordine di nascita: non cambia mai piu'.
+     L'assestamento che segue puo' solo spostare le unita' senza scavalcarle. */
+  livelli.forEach(function(l){
+    righe[l].sort(function(a,b){
+      if(a.ord!==b.ord)return a.ord-b.ord;
+      return a.k<b.k?-1:1;
+    });
+  });
+
+  unita.forEach(function(u){ if(!u.pos){u.x=u.da?u.da.x:0;u.pos=1;} });
+
+  for(var giro=0;giro<60;giro++){
+    livelli.forEach(function(l){
+      var r=righe[l];
+      // 1) ciascuno tende al centro dei propri parenti, ma resta fra i vicini di fascia
+      for(var i=0;i<r.length;i++){
+        var u=r[i],vic=collegati(u),somma=0,n=0;
+        vic.forEach(function(v){somma+=v.x+larghezza(v)/2;n++;});
+        if(!n)continue;
+        var voluto=somma/n-larghezza(u)/2;
+        var sx=(i>0)?r[i-1].x+larghezza(r[i-1])+GU:-Infinity;
+        var dx=(i<r.length-1)?r[i+1].x-larghezza(u)-GU:Infinity;
+        u.x=Math.max(sx,Math.min(dx,voluto));
+      }
+      // 2) passata di sicurezza: nessuna sovrapposizione, ordine invariato
+      for(var i=1;i<r.length;i++){
+        var min=r[i-1].x+larghezza(r[i-1])+GU;
+        if(r[i].x<min)r[i].x=min;
+      }
+      for(var i=r.length-2;i>=0;i--){
+        var max=r[i+1].x-larghezza(r[i])-GU;
+        if(r[i].x>max)r[i].x=max;
+      }
+    });
+  }
+  livelli.forEach(function(l){righe[l].forEach(function(u){u.y=l*LIV;});});
+
+  var minx=Infinity,miny=Infinity,maxx=-Infinity,maxy=-Infinity;
+  unita.forEach(function(u){
+    minx=Math.min(minx,u.x);miny=Math.min(miny,u.y);
+    maxx=Math.max(maxx,u.x+larghezza(u));maxy=Math.max(maxy,u.y+H);
+  });
+  unita.forEach(function(u){u.x-=minx-40;u.y-=miny-40;});
+  return {w:maxx-minx+80,h:maxy-miny+80};
+}
+
+function collegati(u){
+  var out=[];
+  unita.forEach(function(v){
+    if(v===u)return;
+    if(Math.abs(v.liv-u.liv)!==1)return;
+    if(genitoreDi(v,u)||genitoreDi(u,v))out.push(v);
+  });
+  return out;
+}
+function genitoreDi(a,b){           // a genitore dell'unita' b ?
+  if(a.tipo!=='f')  {
+    var figli=[];famiglieDi(a.rif).forEach(function(fid){figli=figli.concat(F[fid].c||[]);});
+    return membriUnita(b).some(function(m){return figli.indexOf(m)>=0;});
+  }
+  var c=F[a.rif].c||[];
+  return membriUnita(b).some(function(m){return c.indexOf(m)>=0;});
+}
+
+/* ---------- disegno ---------- */
+function disegna(){
+  var dim=disponi();
+  cv.style.width=dim.w+'px';cv.style.height=dim.h+'px';
+  svg.setAttribute('width',dim.w);svg.setAttribute('height',dim.h);
+  Array.prototype.slice.call(cv.querySelectorAll('.unita')).forEach(function(e){e.remove()});
+  var linee='';
+
+  unita.forEach(function(u){
+    var box=document.createElement('div');
+    box.className='unita';box.style.position='absolute';
+    box.style.left=u.x+'px';box.style.top=u.y+'px';
+    box.style.width=larghezza(u)+'px';box.style.height=H+'px';
+    membriUnita(u).forEach(function(pid,idx){
+      box.appendChild(scheda(pid,u,idx));
+    });
+    if(haFigli(u)){
+      var g=bottone('giu','⌄','Mostra i figli');
+      g.style.left=(larghezza(u)/2-11)+'px';
+      g.onclick=function(e){e.stopPropagation();apriFigli(u);};
+      box.appendChild(g);
+    }
+    cv.appendChild(box);
+  });
+
+  // linee genitori -> figli
+  unita.forEach(function(u){
+    collegati(u).forEach(function(v){
+      if(!genitoreDi(u,v))return;
+      var x1=u.x+larghezza(u)/2,y1=u.y+H,x2=v.x+larghezza(v)/2,y2=v.y,ym=(y1+y2)/2;
+      linee+='<path d="M'+x1+' '+y1+' V'+ym+' H'+x2+' V'+y2+'" fill="none" stroke="#b9c3cc" stroke-width="1.5"/>';
+    });
+  });
+  svg.innerHTML=linee;
+  document.getElementById('stato').textContent=unita.size+' unita\u0300 a schermo';
+}
+
+function scheda(pid,u,idx){
+  var p=P[pid]||{n:'ignoto'};
+  var d=document.createElement('div');
+  d.className='sch'+(p.s==='F'?' f':'')+(pid===fuoco?' fuoco':'');
+  d.style.left=(idx*(W+GX))+'px';
+  d.innerHTML='<div class="nome">'+esc(nomeCompleto(pid))+'</div>'+
+    (p.v?'<div class="viv">VIVENTE</div>':'<div class="dt">'+esc(date(pid))+'</div>');
+  d.onclick=function(e){e.stopPropagation();mostraDettaglio(pid);};
+
+  if(haGenitori(pid)){
+    var s=bottone('su','⌃','Mostra i genitori');
+    s.onclick=function(e){e.stopPropagation();apriGenitori(pid,u);};
+    s.style.left=(W/2-11)+'px'; d.appendChild(s);
+  }
+  if(haFratelli(pid)){
+    var f=bottone(idx===0?'sx':'dx','⋯','Mostra i fratelli');
+    f.style.top=(H/2-11)+'px';
+    f.onclick=function(e){e.stopPropagation();apriFratelli(u,pid);};
+    d.appendChild(f);
+  }
+  if(famiglieDi(pid).length>1){
+    var m=bottone('dx','⚭','Altri matrimoni');
+    m.style.top=(H/2-11)+'px';m.style.right='-11px';
+    m.onclick=function(e){e.stopPropagation();apriAltriMatrimoni(pid,u);};
+    d.appendChild(m);
+  }
+  return d;
+}
+function bottone(cls,txt,titolo){
+  var b=document.createElement('button');
+  b.className='fr '+cls;b.textContent=txt;b.title=titolo;b.setAttribute('aria-label',titolo);
+  return b;
+}
+function esc(s){return String(s).replace(/[&<>"]/g,function(c){
+  return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c];});}
+
+/* ---------- scheda di dettaglio ---------- */
+function mostraDettaglio(pid){
+  var p=P[pid]||{};var h='<h2>'+esc(nomeCompleto(pid))+'</h2><dl>';
+  if(p.v)h+='<dt>Dati</dt><dd>non mostrati perché la persona risulta vivente</dd>';
+  else{
+    if(p.b)h+='<dt>Nascita</dt><dd>'+esc(p.b)+(p.bp?' — '+esc(p.bp):'')+'</dd>';
+    if(p.d)h+='<dt>Morte</dt><dd>'+esc(p.d)+'</dd>';
+    if(p.o)h+='<dt>Professione</dt><dd>'+esc(p.o)+'</dd>';
+  }
+  var fs=famiglieDi(pid);
+  if(fs.length){h+='<dt>Matrimoni</dt><dd>';
+    fs.forEach(function(fid){var c=coniuge(pid,fid);
+      h+='⚭ '+(c?esc(nomeCompleto(c)):'ignoto')+(F[fid].m?' ('+esc(F[fid].m)+')':'')+'<br>';});
+    h+='</dd>';}
+  h+='</dl>';
+  document.getElementById('dettc').innerHTML=h;
+  document.getElementById('dett').classList.add('on');
+  fuoco=pid;disegna();
+}
+document.getElementById('chiudi').onclick=function(){document.getElementById('dett').classList.remove('on');};
+
+/* ---------- avvio da una persona ---------- */
+function parti(pid){
+  unita.clear();fuoco=pid;
+  unitaDi(pid,0,null,0,1e6);
+  disegna();adatta();
+}
+
+/* ---------- trascinamento, zoom, ricerca ---------- */
+var s=1,tx=0,ty=0;
+function applica(){cv.style.transform='translate('+tx+'px,'+ty+'px) scale('+s+')';}
+function adatta(){
+  var r=vp.getBoundingClientRect(),w=cv.offsetWidth,h=cv.offsetHeight;
+  s=Math.max(.08,Math.min(1.4,Math.min(r.width/w,r.height/h)*.94));
+  tx=(r.width-w*s)/2;ty=(r.height-h*s)/2;applica();
+}
+function zoom(f,px,py){var ns=Math.max(.08,Math.min(2.5,s*f));f=ns/s;
+  tx=px-(px-tx)*f;ty=py-(py-ty)*f;s=ns;applica();}
+vp.addEventListener('wheel',function(e){e.preventDefault();var r=vp.getBoundingClientRect();
+  zoom(Math.pow(1.0015,-e.deltaY),e.clientX-r.left,e.clientY-r.top);},{passive:false});
+var pt=new Map(),mid=null,dist=0;
+vp.addEventListener('pointerdown',function(e){
+  if(e.target.closest('#cmd,#dett,.fr,.sch'))return;
+  vp.setPointerCapture(e.pointerId);pt.set(e.pointerId,{x:e.clientX,y:e.clientY});mid=null;
+  if(pt.size===1)vp.classList.add('grab');});
+vp.addEventListener('pointermove',function(e){
+  if(!pt.has(e.pointerId))return;pt.set(e.pointerId,{x:e.clientX,y:e.clientY});
+  var a=Array.from(pt.values());
+  if(pt.size===1){if(mid){tx+=a[0].x-mid.x;ty+=a[0].y-mid.y;applica();}mid={x:a[0].x,y:a[0].y};}
+  else if(pt.size===2){var m={x:(a[0].x+a[1].x)/2,y:(a[0].y+a[1].y)/2},
+    d=Math.hypot(a[0].x-a[1].x,a[0].y-a[1].y);
+    if(mid&&dist){var r=vp.getBoundingClientRect();zoom(d/dist,m.x-r.left,m.y-r.top);
+      tx+=m.x-mid.x;ty+=m.y-mid.y;applica();}
+    mid=m;dist=d;}});
+function su(e){pt.delete(e.pointerId);mid=null;dist=0;if(!pt.size)vp.classList.remove('grab');}
+vp.addEventListener('pointerup',su);vp.addEventListener('pointercancel',su);
+document.getElementById('zin').onclick=function(){var r=vp.getBoundingClientRect();zoom(1.25,r.width/2,r.height/2);};
+document.getElementById('zout').onclick=function(){var r=vp.getBoundingClientRect();zoom(.8,r.width/2,r.height/2);};
+document.getElementById('fit').onclick=adatta;
+document.getElementById('reset').onclick=function(){parti(fuoco);};
+
+var q=document.getElementById('q'),res=document.getElementById('res');
+function cerca(){
+  var t=q.value.trim().toLowerCase();res.innerHTML='';
+  if(t.length<2){res.classList.remove('on');return;}
+  var hit=Object.keys(P).filter(function(i){return nomeCompleto(i).toLowerCase().indexOf(t)>=0;}).slice(0,30);
+  if(!hit.length){res.innerHTML='<div class="none">Nessuna corrispondenza</div>';res.classList.add('on');return;}
+  hit.forEach(function(i){
+    var b=document.createElement('button');b.type='button';
+    b.innerHTML=esc(nomeCompleto(i))+'<span class="yr">'+esc(date(i))+'</span>';
+    b.onclick=function(){res.classList.remove('on');q.blur();parti(i);};
+    res.appendChild(b);});
+  res.classList.add('on');
+}
+q.addEventListener('input',cerca);q.addEventListener('focus',cerca);
+document.addEventListener('click',function(e){if(!e.target.closest('.find'))res.classList.remove('on');});
+
+/* ---------- caricamento ---------- */
+fetch('dati.json').then(function(r){return r.json();}).then(function(d){
+  DATI=d;P=d.persone;F=d.famiglie;
+  document.getElementById('conteggio').textContent=
+    Object.keys(P).length+' persone · '+Object.keys(F).length+' famiglie';
+  var start=Object.keys(P)[0];
+  parti(start);
+}).catch(function(e){
+  document.getElementById('stato').textContent='Impossibile caricare dati.json ('+e+')';
+});
+})();
+</script>
+</body>
+</html>
